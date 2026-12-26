@@ -239,6 +239,7 @@ function pageVisit() {
       ${next ? `<p><b>다음 예정</b> ${dayLabel(next)} · ${agoText(daysFrom(next))}</p>` : ''}
     </section>
     <a class="btn primary wide" href="#/visit/new">병원 방문 추가</a>
+    <a class="btn wide" href="#/report">병원에 보낼 상태 글</a>
     <a class="btn wide" href="#/plan">백신·심장사상충 약 일정</a>
     ${list.length ? `<section class="card day visits"><h2 class="dayHead">방문 기록 <span class="muted small">${list.length}번</span></h2><ul class="list">${list.map((v) => `
       <li><a class="row" href="#/visit/${esc(v.id)}"><span><b>${dayLabel(v.date)} · ${esc(v.reason)}</b>
@@ -539,13 +540,13 @@ async function render() {
   try { await load(); } finally { clearTimeout(slow); }
   if (mine !== turn) return; // 그사이 다른 화면으로 옮겼으면 그리지 않습니다.
   const [, name = '', sub] = location.hash.split('/');
-  const title = { log: '기록하기', history: '지난 기록', visit: '병원 방문', cats: '우리 고양이', photos: '고양이 사진첩', plan: '예방 일정', care: '돌봄 정보', backup: '기록 옮기기' }[name];
+  const title = { log: '기록하기', history: '지난 기록', visit: '병원 방문', cats: '우리 고양이', photos: '고양이 사진첩', plan: '예방 일정', care: '돌봄 정보', backup: '기록 옮기기', report: '병원에 보낼 글' }[name];
   $('#title').textContent = title || '고양이 건강 수첩';
   $('#date').textContent = dayLabel(today());
   remember(here());
   $('#back').hidden = $('#home').hidden = !title;
   $('#date').hidden = !!title;
-  const tab = name === 'history' ? 'log' : name === 'plan' ? 'visit' : ['cats', 'photos', 'backup'].includes(name) ? '' : title ? name : '';
+  const tab = name === 'history' ? 'log' : name === 'plan' || name === 'report' ? 'visit' : ['cats', 'photos', 'backup'].includes(name) ? '' : title ? name : '';
   for (const a of app.querySelectorAll('[data-tab]')) { const on = a.dataset.tab === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
   const old = urls; urls = [];
   if (name === 'log') pageLog();
@@ -556,6 +557,7 @@ async function render() {
   else if (name === 'photos') sub ? formPhoto(sub) : pagePhotos();
   else if (name === 'care') pageCare(sub);
   else if (name === 'backup') pageBackup();
+  else if (name === 'report') pageReport();
   else pageHome();
   old.forEach((u) => URL.revokeObjectURL(u));
   if (shown !== location.hash) { shown = location.hash; window.scrollTo(0, 0); }
@@ -571,6 +573,8 @@ app.addEventListener('click', guard(async (e) => {
     return;
   }
   if (e.target.closest('#chart')) return pointAt(e);
+  const sms = e.target.closest('[data-sms]');
+  if (sms) { saveTel(); sms.href = smsLink(); return; } // 주소만 채우면 링크가 문자 앱을 엽니다.
   if (e.target.closest('[data-update]')) return startUpdate();
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
@@ -580,6 +584,8 @@ app.addEventListener('click', guard(async (e) => {
   else if (d.done) await donePlan(d.done);
   else if (d.addphoto) $('#files').click();
   else if (d.export) { b.disabled = true; try { await exportAll(); } finally { b.disabled = false; } }
+  else if (d.share) await shareReport();
+  else if (d.copy) await copyReport();
   else if (d.import) $('#backupFile').click();
   else if (d.delsamples) {
     const ids = myLogs().filter((x) => x.sample).map((x) => x.id);
@@ -617,11 +623,14 @@ app.addEventListener('submit', guard(async (e) => {
 }));
 app.addEventListener('change', guard(async (e) => {
   if (/^n(Last|Every)$/.test(e.target.id) && $('#nLast').value) $('#nNext').value = addEvery($('#nLast').value, $('#nEvery').value);
+  if (e.target.name === 'days') return changeDays(e.target);
+  if (e.target.id === 'rTel') return saveTel();
   if (e.target.id === 'backupFile') { const f = e.target.files[0]; e.target.value = ''; if (f) await importFile(f); return; }
   if (e.target.id !== 'files') return;
   const files = [...e.target.files]; e.target.value = ''; // 같은 사진을 다시 골라도 반응하도록 비웁니다.
   await addPhotos(files);
 }));
+app.addEventListener('input', (e) => { if (e.target.id === 'rText') fitText(); });
 app.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') pointAt(e); });
 // 켜 둔 채 날짜가 바뀌어도 '오늘'이 맞도록 다시 그립니다. 입력 중인 화면은 건드리지 않습니다.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('form')) guard(render)(); });
