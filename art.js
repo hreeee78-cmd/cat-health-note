@@ -167,7 +167,7 @@ const ART = (() => {
     + organ('M140 219Q127 219 129 233Q131 246 143 241Q138 231 144 223zM180 219Q193 219 191 233Q189 246 177 241Q182 231 176 223z', '#b98356')
     + line('M144 233Q156 237 156 254M176 233Q164 237 164 254', 3, '#b98356')
     + head(160, 78, 1.75, ME, { eyes: 'open' })
-    + DOTS.map(([n, x, y]) => `<g class="dot" data-ill="${n}"><circle cx="${x}" cy="${y}" r="20" fill="transparent"/><circle cx="${x}" cy="${y}" r="12" fill="#2f6f8f" stroke="#fff" stroke-width="2.4"/><text x="${x}" y="${y + 5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${n}</text></g>`).join(''), '고양이 몸에서 병이 생기는 곳을 번호로 표시한 그림');
+    + DOTS.map(([n, x, y]) => `<g class="dot" data-ill="${n}"><circle cx="${x}" cy="${y}" r="20" fill="transparent"/><circle cx="${x}" cy="${y}" r="12" fill="#2f4a3e" stroke="#fff" stroke-width="2.4"/><text x="${x}" y="${y + 5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${n}</text></g>`).join(''), '고양이 몸에서 병이 생기는 곳을 번호로 표시한 그림');
 
   /* ---------------- 장난감 · 기록 버튼 ---------------- */
   const ol = (inner, w = 2.6) => `<g stroke="${O}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round">${inner}</g>`;

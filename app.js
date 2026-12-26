@@ -25,7 +25,7 @@ const KINDS = {
   food: { name: '밥', how: 'num', unit: 'g', min: 1, max: 500, step: 1, quick: [20, 30, 40, 50] },
   water: { name: '물', how: 'num', unit: 'ml', min: 1, max: 1000, step: 1, quick: [50, 100, 150, 200] },
   weight: { name: '체중', how: 'num', unit: 'kg', min: 0.1, max: 20, step: 0.01, quick: [] },
-  symptom: { name: '증상', how: 'pick', options: ['구토', '설사', '기침·재채기', '밥을 안 먹음', '기운 없음', '소변을 힘들어함'] },
+  symptom: { name: '증상', how: 'pick', options: ['구토', '설사', '기침·재채기', '밥을 안 먹음', '기운 없음', '소변을 힘들어함', '눈곱', '콧물'] },
 };
 const COATS = { black: '검정', gray: '회색', cheese: '치즈', white: '하양', brown: '갈색', cream: '크림', calico: '삼색이' };
 const REASONS = ['정기검진', '예방접종', '아파서', '치료·수술', '기타'];
@@ -81,6 +81,12 @@ const DB = (() => {
     delCat: (id, owned) => run(['cats', ...Object.keys(owned)], 'readwrite', (t) => {
       for (const [store, list] of Object.entries(owned)) list.forEach((x) => t.objectStore(store).delete(x.id));
       t.objectStore('cats').delete(id);
+    }),
+    delLogs: (ids) => run('logs', 'readwrite', (t) => { ids.forEach((id) => t.objectStore('logs').delete(id)); }),
+    // 불러온 파일을 한 번에 더합니다.
+    merge: (add, oldLogs) => run(Object.keys(add), 'readwrite', (t) => {
+      oldLogs.forEach((id) => t.objectStore('logs').delete(id));
+      for (const [store, list] of Object.entries(add)) list.forEach((x) => t.objectStore(store).put(x));
     }),
   };
 })();
@@ -149,7 +155,7 @@ function pageHome() {
   const menu = [
     ['log', '기록하기', n ? `오늘 ${n}건` : '오늘 기록 없음', 'siam'],
     ['visit', '병원 방문', next ? `다음 ${agoText(daysFrom(next))}` : lastVisitText(S.cat.id), 'gray'],
-    ['history', '지난 기록', `모두 ${logs.length}건`, 'patch'],
+    ['history', '지난 기록', `모두 ${logs.length}건 · 체중 그래프`, 'patch'],
     ['cats', '우리 고양이', `${S.cats.length}마리 · 이름 바꾸기`, 'white'],
     ['photos', '고양이 사진첩', myPhotos().length ? `${S.cat.name} 사진 ${myPhotos().length}장` : '첫 사진을 넣어 보세요', 'black', 'calico'],
     ['care/food', '돌봄 정보', '건강식 · 백신 · 손질', 'orange'],
@@ -162,7 +168,8 @@ function pageHome() {
       <a class="btn wide" href="#/cats/${esc(S.cat.id)}">${esc(S.cat.name)} 이름·정보 바꾸기</a></section>
     ${dueCard()}
     <nav class="menu" aria-label="전체 메뉴">${menu.map(([h, t, s, ...arts]) =>
-      `<a href="#/${h}" class="${arts.length > 1 ? 'both' : ''}">${arts.map(ART.hangTop).join('')}<b>${t}</b><small>${esc(s)}</small>${arts.map(ART.hangBottom).join('')}</a>`).join('')}</nav>`;
+      `<a href="#/${h}" class="${arts.length > 1 ? 'both' : ''}">${arts.map(ART.hangTop).join('')}<b>${t}</b><small>${esc(s)}</small>${arts.map(ART.hangBottom).join('')}</a>`).join('')}</nav>
+    <a class="btn wide" href="#/backup">기록 저장하고 불러오기</a>`;
 }
 
 /* ---------------- 기록 ---------------- */
@@ -187,10 +194,12 @@ function pageLog() {
 function pageHistory() {
   const byDay = new Map();
   for (const x of myLogs()) { const k = ymd(new Date(x.t)); byDay.set(k, [...(byDay.get(k) || []), x]); }
-  page.innerHTML = catPicker() + ([...byDay].map(([day, list]) => `
+  const fake = myLogs().filter((x) => x.sample).length;
+  page.innerHTML = catPicker() + (fake ? `<section class="card"><p>지어낸 예시 기록 ${fake}건이 섞여 있습니다.</p>
+    <button class="btn wide" data-delsamples="1">예시 기록 한 번에 지우기</button></section>` : '') + weightCard() + ([...byDay].map(([day, list]) => `
     <section class="card day"><h2 class="dayHead">${day === today() ? '오늘 · ' : ''}${dayLabel(day)} <span class="muted small">${list.length}건</span></h2>${logList(list)}</section>`).join('')
     || `<section class="card">${waiting(`${esc(S.cat.name)}의 첫 기록을 기다리고 있어요`)}<a class="btn primary wide" href="#/log">기록하러 가기</a></section>`)
-    + `<p class="muted small">'예시' 표시가 붙은 기록은 지어낸 자료입니다. 모든 기록은 이 기기의 브라우저 안에만 저장됩니다.</p>`;
+    + `<p class="muted small">${fake ? "'예시' 표시가 붙은 기록은 지어낸 자료입니다. " : ''}모든 기록은 이 기기의 브라우저 안에만 저장됩니다.</p>`;
 }
 
 let openKind = null;
@@ -530,13 +539,13 @@ async function render() {
   try { await load(); } finally { clearTimeout(slow); }
   if (mine !== turn) return; // 그사이 다른 화면으로 옮겼으면 그리지 않습니다.
   const [, name = '', sub] = location.hash.split('/');
-  const title = { log: '기록하기', history: '지난 기록', visit: '병원 방문', cats: '우리 고양이', photos: '고양이 사진첩', plan: '예방 일정', care: '돌봄 정보' }[name];
+  const title = { log: '기록하기', history: '지난 기록', visit: '병원 방문', cats: '우리 고양이', photos: '고양이 사진첩', plan: '예방 일정', care: '돌봄 정보', backup: '기록 옮기기' }[name];
   $('#title').textContent = title || '고양이 건강 수첩';
   $('#date').textContent = dayLabel(today());
   remember(here());
   $('#back').hidden = $('#home').hidden = !title;
   $('#date').hidden = !!title;
-  const tab = name === 'history' ? 'log' : name === 'plan' ? 'visit' : name === 'cats' || name === 'photos' ? '' : title ? name : '';
+  const tab = name === 'history' ? 'log' : name === 'plan' ? 'visit' : ['cats', 'photos', 'backup'].includes(name) ? '' : title ? name : '';
   for (const a of app.querySelectorAll('[data-tab]')) { const on = a.dataset.tab === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
   const old = urls; urls = [];
   if (name === 'log') pageLog();
@@ -546,6 +555,7 @@ async function render() {
   else if (name === 'plan') sub ? formPlan(sub) : pagePlan();
   else if (name === 'photos') sub ? formPhoto(sub) : pagePhotos();
   else if (name === 'care') pageCare(sub);
+  else if (name === 'backup') pageBackup();
   else pageHome();
   old.forEach((u) => URL.revokeObjectURL(u));
   if (shown !== location.hash) { shown = location.hash; window.scrollTo(0, 0); }
@@ -560,6 +570,7 @@ app.addEventListener('click', guard(async (e) => {
     li.classList.add('here'); li.scrollIntoView({ block: 'center' });
     return;
   }
+  if (e.target.closest('#chart')) return pointAt(e);
   if (e.target.closest('[data-update]')) return startUpdate();
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
@@ -568,6 +579,13 @@ app.addEventListener('click', guard(async (e) => {
   else if (d.goto) { pref.set(d.who); location.hash = d.goto; }
   else if (d.done) await donePlan(d.done);
   else if (d.addphoto) $('#files').click();
+  else if (d.export) { b.disabled = true; try { await exportAll(); } finally { b.disabled = false; } }
+  else if (d.import) $('#backupFile').click();
+  else if (d.delsamples) {
+    const ids = myLogs().filter((x) => x.sample).map((x) => x.id);
+    if (!confirm(`예시 기록 ${ids.length}건을 모두 지울까요?\n직접 적은 기록은 그대로 남습니다.`)) return;
+    await DB.delLogs(ids); await render(); toast(`예시 기록 ${ids.length}건을 지웠습니다`, 'ok');
+  }
   else if (d.kind) KINDS[d.kind].how === 'tap' ? await saveLog(d.kind, 1) : openPanel(d.kind);
   else if (d.value) await saveLog(openKind, KINDS[openKind].how === 'num' ? Number(d.value) : d.value);
   else if (d.del) {
@@ -599,10 +617,12 @@ app.addEventListener('submit', guard(async (e) => {
 }));
 app.addEventListener('change', guard(async (e) => {
   if (/^n(Last|Every)$/.test(e.target.id) && $('#nLast').value) $('#nNext').value = addEvery($('#nLast').value, $('#nEvery').value);
+  if (e.target.id === 'backupFile') { const f = e.target.files[0]; e.target.value = ''; if (f) await importFile(f); return; }
   if (e.target.id !== 'files') return;
   const files = [...e.target.files]; e.target.value = ''; // 같은 사진을 다시 골라도 반응하도록 비웁니다.
   await addPhotos(files);
 }));
+app.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') pointAt(e); });
 // 켜 둔 채 날짜가 바뀌어도 '오늘'이 맞도록 다시 그립니다. 입력 중인 화면은 건드리지 않습니다.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('form')) guard(render)(); });
 guard(render)();
