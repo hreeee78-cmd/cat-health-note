@@ -106,7 +106,8 @@ input:not([type=radio]), textarea, select { min-width: 0; min-height: 48px; padd
 .opt span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 46px; padding: 6px 16px; border: 1px solid var(--line); border-radius: var(--rb); }
 .opt input:checked + span { background: var(--main); border-color: var(--main); color: var(--on); font-weight: 600; }
 .form .coats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.coats .opt span { padding: 6px 6px 8px; }
+.coats .opt span { height: 100%; padding: 6px 3px 8px; font-size: 14px; letter-spacing: -.03em; text-align: center; }
+.coats + .small { margin-bottom: 18px; }
 .coats svg { max-width: 84px; margin-bottom: 4px; }
 .catList { list-style: none; margin: 0; padding: 0; }
 .catList a { display: flex; align-items: center; gap: 14px; text-decoration: none; }

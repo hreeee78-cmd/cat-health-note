@@ -27,7 +27,9 @@ const KINDS = {
   weight: { name: '체중', how: 'num', unit: 'kg', min: 0.1, max: 20, step: 0.01, quick: [] },
   symptom: { name: '증상', how: 'pick', options: ['구토', '설사', '기침·재채기', '밥을 안 먹음', '기운 없음', '소변을 힘들어함', '눈곱', '콧물'] },
 };
-const COATS = { black: '검정', gray: '회색', cheese: '치즈', white: '하양', brown: '갈색', cream: '크림', calico: '삼색이' };
+const COATS = { black: '검정', gray: '회색', cheese: '치즈', white: '하양', brown: '갈색', cream: '크림', calico: '삼색이',
+  russian: '러시안블루', bengal: '벵갈', siam: '샴', fold: '스코티시폴드', forest: '노르웨이숲', ash: '아메리칸숏헤어', abys: '아비시니안', mau: '이집션마우', angora: '터키시앙고라', persian: '페르시안' };
+const BREED_AT = 7; // COATS 의 앞 일곱은 털색, 그 뒤는 품종입니다.
 const REASONS = ['정기검진', '예방접종', '아파서', '치료·수술', '기타'];
 const FIRST_CAT = 'cat-1';
 
@@ -131,6 +133,7 @@ async function load() {
   cats.sort((a, b) => a.createdAt - b.createdAt);
   const cat = cats.find((c) => c.id === pref.get()) || cats[0];
   S = { cats, cat, logs, visits, photos, plans };
+  if (ART.me(cat?.coat)) drawCare(); // 돌봄 정보의 그림도 고른 고양이와 같은 종류로
 }
 const myLogs = (id = S.cat.id) => S.logs.filter((x) => x.cat === id).sort((a, b) => b.t - a.t);
 const myVisits = (id = S.cat.id) => S.visits.filter((x) => x.cat === id).sort((a, b) => b.date.localeCompare(a.date));
@@ -431,7 +434,8 @@ function formCat(id) {
   page.innerHTML = `<form class="card form" data-form="cat" data-id="${esc(c.id || '')}" novalidate>
     <h2>${c.id ? esc(c.name) + ' 정보' : '새 고양이'}</h2>
     <label>이름<input id="cName" maxlength="12" value="${esc(c.name)}" placeholder="예: 보리" autocomplete="off"></label>
-    <fieldset class="coats"><legend>털색</legend>${Object.entries(COATS).map(([k, n]) => `<label class="opt"><input type="radio" name="coat" id="coat-${k}" value="${k}" ${k === c.coat ? 'checked' : ''}><span>${avatar({ coat: k })}${n}</span></label>`).join('')}</fieldset>
+    ${[['털색', 0, BREED_AT], ['품종 (품종묘라면 여기서)', BREED_AT]].map(([t, a, b]) => `<fieldset class="coats"><legend>${t}</legend>${Object.entries(COATS).slice(a, b).map(([k, n]) => `<label class="opt"><input type="radio" name="coat" id="coat-${k}" value="${k}" ${k === c.coat ? 'checked' : ''}><span>${avatar({ coat: k })}${n}</span></label>`).join('')}</fieldset>`).join('')}
+    <p class="muted small">털색이나 품종 가운데 하나만 고르세요. 돌봄 정보의 고양이 그림도 같은 모습으로 바뀝니다.</p>
     <fieldset><legend>성별</legend>${[['', '모름'], ['수컷', '수컷'], ['암컷', '암컷']].map(([v, n], i) => `<label class="opt"><input type="radio" name="sex" id="s${i}" value="${v}" ${v === c.sex ? 'checked' : ''}><span>${n}</span></label>`).join('')}</fieldset>
     <label>생일 (선택)<input id="cBirth" type="date" max="${today()}" value="${esc(c.birth)}"></label>
     <button class="btn primary wide">저장</button>

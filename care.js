@@ -257,7 +257,8 @@ const PETMD = ['PetMD · 고양이 몸짓 읽기', 'https://www.petmd.com/cat/be
 const CP = ['영국 Cats Protection · 고양이 몸짓', 'https://cats.org.uk/help-and-advice/cat-body-language'];
 const tiles = (cls, list) => ({ html: `<ul class="tiles ${cls}">${list.map(([pic, name, text]) => `<li>${pic}<b>${name}</b><span>${text}</span></li>`).join('')}</ul>` });
 
-Object.assign(window.CARE, {
+// 고른 고양이가 바뀌면 app.js 가 다시 불러서 그림을 새로 그립니다.
+window.drawCare = () => Object.assign(window.CARE, {
   illness: { name: '질병', blocks: [
     ['어디가 아플까', { html: `<div class="map">${ART.bodyMap()}</div><p class="muted small">번호를 누르면 설명으로 갑니다.</p>
       <ol class="ills">${[
@@ -352,3 +353,4 @@ Object.assign(window.CARE, {
     ])],
   ], src: [['세계소동물수의사회(WSAVA) · 체형 점수표', 'https://vmc.vet.osu.edu/sites/default/files/documents/wsava-bcs-chart-dogs-cats.pdf'], ['미국고양이애호가협회(CFA) · 품종', 'https://cfa.org/breeds/'], ['Cats Protection · 스코티시폴드', 'https://cats.org.uk/help-and-advice/getting-a-cat/scottish-folds'], ['MSD 수의학 매뉴얼 · 삼색 털', 'https://www.msdvetmanual.com/en-au/multimedia/table/calico-and-black-and-orange-tortoiseshell-cats'], ['미국 CDC · 톡소플라즈마', 'https://www.cdc.gov/toxoplasmosis/about/']] },
 });
+drawCare();

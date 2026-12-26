@@ -99,18 +99,32 @@ const ART = (() => {
   /* ---------------- 몸 ---------------- */
   // 부분들을 굵은 검은색으로 먼저, 그 위에 털색으로 다시 그려서 바깥선만 남깁니다. [경로, 선 굵기(없으면 면), 색]
   const LW = 4.6;
+  // 발끝 색이 다른 고양이(샴)는 다리를 그 색으로, 무늬(tick)는 몸통 안쪽에만 보이게 오려서 그립니다.
   function body(parts, coat, extra = '') {
-    const c = COAT[coat].c;
+    const c = COAT[coat].c, feet = COAT[coat].feet, id = 'c' + seq++;
+    if (feet) parts = parts.map(([d, w, col]) => [d, w, col || (w === 7.5 ? feet : col)]);
+    if (extra.includes('#CLIP')) extra = `<clipPath id="${id}">${parts.filter((p) => !p[1]).map(([d]) => `<path d="${d}"/>`).join('')}</clipPath>` + extra.replaceAll('#CLIP', '#' + id);
     return parts.map(([d, w]) => (w ? line(d, w + LW, O) : `<path d="${d}" fill="${O}" stroke="${O}" stroke-width="${LW}" stroke-linejoin="round"/>`)).join('')
       + parts.map(([d, w, col]) => (w ? line(d, w, col || c) : shape(d, col || c))).join('') + extra;
   }
   const tail = (d, coat) => [d, 6.500, COAT[coat].tail];
-  const ME = 'cheese'; // 감정 표현과 질병 그림의 주인공
-  const tick = (d) => line(d, 2.8, COAT[ME].col);
+  let ME = 'cheese'; // 감정 표현과 질병 그림의 주인공: 지금 고른 고양이의 종류를 따라갑니다(me).
+  const me = (coat) => { const k = COAT[coat] ? coat : 'black', changed = k !== ME; ME = k; return changed; };
+  const oval = (x, y, rx, ry, c) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/>`;
+  const clip = (inner) => `<g clip-path="url(#CLIP)">${inner}</g>`;
+  // 몸 무늬: 줄무늬는 그대로, 점박이는 같은 자리에 점, 삼색이는 양쪽 끝에 주황과 검정 얼룩, 무늬 없는 고양이는 비워 둡니다.
+  function tick(d) {
+    const { mark, col } = COAT[ME], at = [...d.matchAll(/M([\d.]+) ([\d.]+)/g)].map((m) => [+m[1], +m[2]]);
+    if (mark === 'stripe') return line(d, 2.8, col);
+    if (mark === 'spot') return clip(at.map(([x, y]) => oval(x, y + 1, 2.4, 1.8, col) + oval(x + 4, y + 7, 2.4, 1.8, col)).join(''));
+    if (mark === 'calico') { const [a, b] = [at[0], at[at.length - 1]]; return clip(oval(a[0] - 3, a[1] + 3, 10, 9, '#f0a24a') + oval(b[0] + 9, b[1] + 3, 10, 10, '#3a3432')); }
+    return '';
+  }
+  const patch = (d) => (COAT[ME].mark === 'calico' ? tick(d) : ''); // 줄무늬가 없는 자세에도 삼색이 얼룩은 넣습니다.
   const T = '#2b2422';
   const legs = (xs, y = 62) => xs.map((x) => [`M${x} ${y}V85`, 7.500]);
   const stand = (t, h, legParts = legs([40, 52, 74, 85])) => body([tail(t, ME), ...legParts, ['M32 55Q32 43 46 43H80Q93 43 92 56Q91 69 78 69H46Q32 69 32 55z']], ME, tick('M50 45v6M58 45v7M66 45v6')) + h;
-  const sit = (t, h) => body([tail(t, ME), ['M41 87Q36 62 50 48H70Q84 62 79 87z']], ME, line('M54 76V86M66 76V86', 2, O) + tick('M43 66h6M43 73h5M77 66h-6M77 73h-5')) + h;
+  const sit = (t, h) => body([tail(t, ME), ['M41 87Q36 62 50 48H70Q84 62 79 87z']], ME, line('M54 76V86M66 76V86', 2, COAT[ME].ink ? '#8b8480' : O) + tick('M43 66h6M43 73h5M77 66h-6M77 73h-5')) + h;
   const arch = (tailPart, h) => body([tailPart, ...legs([36, 47, 76, 87], 58), ['M31 62Q32 30 60 29Q86 31 91 60L80 67Q60 47 42 67z']], ME, tick('M50 33l2 6M60 31v7M70 33l-2 6')) + h;
   const hd = (x, y, o) => head(x, y, 0.56, ME, o);
 
@@ -122,14 +136,14 @@ const ART = (() => {
     mine: () => `<rect x="107" y="10" width="9" height="80" rx="2" fill="#cfa468" stroke="${T}" stroke-width="2.4"/>` + stand('M35 50Q18 44 21 26Q23 18 31 21', hd(90, 40, { r: 18, eyes: 'happy' })),
     blink: () => sit('M77 82Q98 82 94 64', hd(60, 36, { eyes: 'sleep', r: -6 })),
     careful: () => stand('M34 52Q20 52 10 45', hd(95, 40, { eyes: 'open' }), [...legs([40, 52, 74]), ['M86 60L98 68L95 77', 7.500]]),
-    trust: () => body([tail('M24 78Q8 76 10 60', ME), ['M37 66L31 52M49 64L47 50M71 64L73 50M81 66L87 54', 7.500], ['M20 78Q22 62 50 62H80Q96 64 94 78Q90 87 70 87H36Q20 87 20 78z']], ME, `<ellipse cx="58" cy="69" rx="21" ry="5" fill="#fff"/>`) + hd(97, 71, { r: 165, eyes: 'happy' }),
+    trust: () => body([tail('M24 78Q8 76 10 60', ME), ['M37 66L31 52M49 64L47 50M71 64L73 50M81 66L87 54', 7.500], ['M20 78Q22 62 50 62H80Q96 64 94 78Q90 87 70 87H36Q20 87 20 78z']], ME, patch('M32 76M74 80') + `<ellipse cx="58" cy="69" rx="21" ry="5" fill="#fff"/>`) + hd(97, 71, { r: 165, eyes: 'happy' }),
     play: () => `<rect x="94" y="8" width="15" height="81" rx="2" fill="#f1e3c4" stroke="${T}" stroke-width="2.4"/>${line('M95 19h13M95 29h13M95 39h13M95 49h13M95 59h13M95 69h13M95 79h13', 1.8, '#cfa468')}` + body([tail('M38 82Q18 86 15 70', ME), ['M62 48L91 30M66 55L91 43', 7.500], ['M42 85H56', 7.500], ['M32 84Q28 62 52 42L70 48Q68 74 54 86z']], ME, tick('M37 64l6 2M40 57l6 3')) + hd(56, 32, { r: -6, eyes: 'wide' }),
-    worry: () => body([['M24 86Q22 58 54 56Q88 56 92 86z'], ['M30 84Q58 90 74 84', 6]], ME, line('M30 80Q56 85 74 80', 2, O) + tick('M40 60l3 6M50 57l2 7')) + hd(80, 64, { ears: 'side', eyes: 'open' }),
+    worry: () => body([['M24 86Q22 58 54 56Q88 56 92 86z'], ['M30 84Q58 90 74 84', 6]], ME, line('M30 80Q56 85 74 80', 2, COAT[ME].ink ? '#8b8480' : O) + tick('M40 60l3 6M50 57l2 7')) + hd(80, 64, { ears: 'side', eyes: 'open' }),
     uneasy: () => body([tail('M35 62Q22 64 20 80', ME), ...legs([42, 54, 74, 85], 72), ['M32 64Q34 52 50 53H78Q92 56 90 67Q86 76 76 75H46Q33 76 32 64z']], ME, tick('M50 55v5M58 55v6M66 55v5')) + hd(89, 58, { ears: 'back', eyes: 'wide' }),
     annoyed: () => sit('M77 82Q96 84 102 68', hd(60, 36, { ears: 'side', eyes: 'slit' })) + line('M110 80Q115 72 111 62M92 62Q92 55 98 51', 2.4, T),
     scared: () => arch(tail('M35 54Q18 58 20 78', ME), hd(89, 54, { ears: 'back', eyes: 'wide' })),
     terror: () => arch(['M34 54L22 48L24 42L15 38L19 31L9 26L15 20L8 10L20 13L25 6L29 17L36 18L34 27L41 31L38 38L44 46z'], hd(89, 54, { ears: 'back', eyes: 'wide', hiss: true })),
-    focus: () => body([tail('M78 62Q96 50 88 32Q84 22 94 21', ME), ['M28 87Q26 58 60 56Q94 58 92 87z'], ['M46 86H50M70 86H74', 7.500]], ME) + hd(60, 64, { eyes: 'wide' }),
+    focus: () => body([tail('M78 62Q96 50 88 32Q84 22 94 21', ME), ['M28 87Q26 58 60 56Q94 58 92 87z'], ['M46 86H50M70 86H74', 7.500]], ME, patch('M36 72M78 68')) + hd(60, 64, { eyes: 'wide' }),
     hunt: () => body([tail('M28 68Q16 64 7 74', ME), ['M36 76L28 85H38M80 78L98 85', 7.500], ['M24 74Q26 58 44 62L80 66Q93 70 89 78Q80 84 60 81H36Q24 82 24 74z']], ME, tick('M42 63v6M50 64v6M58 65v5')) + hd(95, 64, { eyes: 'wide' }),
     sad: () => sit('M77 84Q92 88 98 80', hd(60, 36, { ears: 'side', eyes: 'open', r: -5 })),
   };
@@ -159,8 +173,13 @@ const ART = (() => {
   /* ---------------- 질병 지도: 번호는 아래 설명과 같습니다 ---------------- */
   const DOTS = [[1, 106, 44], [2, 238, 160], [3, 160, 166], [4, 141, 197], [5, 184, 214], [6, 84, 238], [7, 216, 100]];
   const organ = (d, c) => `<path d="${d}" fill="${c}" stroke="${O}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  const mapMark = () => ({
+    stripe: () => line('M92 186h9M89 204h10M228 186h-9M231 204h-10', 7, COAT[ME].col),
+    spot: () => [[98, 180], [94, 206], [102, 158], [222, 158], [226, 184], [228, 208]].map(([x, y]) => oval(x, y, 6, 4.5, COAT[ME].col)).join(''),
+    calico: () => clip(oval(94, 178, 30, 34, '#f0a24a') + oval(230, 210, 32, 40, '#3a3432')),
+  }[COAT[ME].mark] || (() => ''))();
   const bodyMap = () => svg(320, 290, '<path d="M14 276H306" stroke="#d5d5d5" stroke-width="4" stroke-linecap="round"/>'
-    + body([['M222 252Q284 254 272 206Q266 182 282 172', 18, COAT[ME].tail], ['M90 272Q62 184 122 124H198Q258 184 230 272z']], ME, line('M92 186h9M89 204h10M228 186h-9M231 204h-10', 7, COAT[ME].col))
+    + body([['M222 252Q284 254 272 206Q266 182 282 172', 18, COAT[ME].tail], ['M90 272Q62 184 122 124H198Q258 184 230 272z']], ME, mapMark())
     + `<ellipse cx="160" cy="202" rx="52" ry="60" fill="#fffaf0" stroke="${O}" stroke-width="3"/>`
     + organ('M160 186C140 171 142 154 153 155Q159 156 160 162Q161 156 167 155C178 154 180 171 160 186z', '#d9604a')
     + organ('M124 203Q128 193 146 197Q160 201 170 195Q177 195 173 202Q160 211 144 208Q127 211 124 203z', '#f0b64f')
@@ -209,5 +228,5 @@ const ART = (() => {
       ${line('M78 180v5M86 180v5M118 180v5M126 180v5', 2.4, '#8b8480')}${line('M150 189Q170 196 204 188', 3.4, '#4f8fbf')}
       <g transform="translate(208 162)"><g class="spin"><circle r="26" fill="#8ccaf0" stroke="${O}" stroke-width="4"/>${line('M-20-9Q0-24 19-11M-23 2Q0-14 23 1M-9 21Q-22 4-12-18M3 23Q-10 4 0-22M15 17Q4 2 13-17', 2.8, '#4f8fbf')}</g></g>`);
 
-  return { hello, logo, yarnCat, hangTop, hangBottom, avatar, face, pose, deco, breed, top, bodyMap, toy, kind };
+  return { me, hello, logo, yarnCat, hangTop, hangBottom, avatar, face, pose, deco, breed, top, bodyMap, toy, kind };
 })();
