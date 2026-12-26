@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "고양이 건강 수첩",
+  "short_name": "고양이 수첩",
+  "description": "고양이의 건강 기록, 병원 방문, 예방 일정, 사진을 이 기기 안에 모아 둡니다.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
