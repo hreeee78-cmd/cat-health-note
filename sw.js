@@ -2,7 +2,7 @@
 // 보관할 파일은 index.html 에서 읽습니다. 파일을 고쳐 올릴 때는 index.html 의 ?v= 숫자만 올리면 됩니다.
 const CACHE = 'cat-health-files';
 const HOME = self.registration.scope;
-const EXTRA = ['fonts/NotoSansKR.woff2', 'icon-192.png', 'icon-512.png'];
+const EXTRA = ['fonts/NotoSansKR.woff2', 'icon-192.png?v=2', 'icon-512.png?v=2'];
 const WAIT = 3000; // 신호가 약하면 이 시간(ms)만 기다리고 보관한 화면을 엽니다.
 
 // 새 화면에 필요한 파일을 모두 받은 뒤에만 바꿉니다. 받다가 끊기면 예전 화면이 그대로 남습니다.

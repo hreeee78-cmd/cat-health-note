@@ -186,27 +186,25 @@ const ART = (() => {
   }).map(([k, d]) => [k, svg(40, 40, d)]));
 
   /* ---------------- 첫 화면 · 기다리는 자리 ---------------- */
-  // 검은 고양이 얼굴(가운데 100,72): 귀 옆에 노란 꽃을 꽂았습니다. eyes: hello(윙크) · look(오른쪽 아래를 봄)
-  function flowerCat(eyes) {
+  // 검은 고양이 얼굴(가운데 100,72). eyes: hello(윙크) · look(오른쪽 아래를 봄)
+  function catFace(eyes) {
     const F = '#3a3432', H = 'M50 116Q32 88 44 60L48 20Q51 11 60 17L82 35Q100 30 118 35L140 17Q149 11 152 20L156 60Q168 88 150 116';
     const eye = (x, dx, dy) => `<ellipse cx="${x}" cy="72" rx="11" ry="12" fill="#ffd257"/><ellipse cx="${x + dx}" cy="${72 + dy}" rx="6" ry="8.500" fill="${O}"/><circle cx="${x + dx - 2}" cy="${69 + dy}" r="2.600" fill="#fff"/>`;
-    const petals = [0, 72, 144, 216, 288].map((r) => `<circle cx="0" cy="-7" r="5.500" transform="rotate(${r})" fill="#ffd257" stroke="${O}" stroke-width="2"/>`).join('');
     return `${shape(`${H}z`, F)}${shape('M56 27L55 47L72 38zM144 27L145 47L128 38z', '#e2bd8c')}
       ${eyes === 'hello' ? eye(74, 1, 0) + line('M115 75Q126 63 137 75', 4, '#fff') : eye(74, 4, 3) + eye(126, 4, 3)}
       ${shape('M95 86h10q1 0 0 2l-4 4q-1 1-2 0l-4-4q-1-2 0-2z', '#e2bd8c')}${line('M100 93Q94 101 88 95M100 93Q106 101 112 95', 3, '#fff')}
-      ${line('M50 84l-20-4M50 92l-19 3M150 84l20-4M150 92l19 3', 2.4, '#8b8480')}${line(H, 4.4, O)}
-      <g transform="translate(144 42)">${petals}<circle r="4.500" fill="#fff" stroke="${O}" stroke-width="2"/></g>`;
+      ${line('M50 84l-20-4M50 92l-19 3M150 84l20-4M150 92l19 3', 2.4, '#8b8480')}${line(H, 4.4, O)}`;
   }
   const hello = () => svg(230, 132, `<clipPath id="helloArm"><path d="M0 0H230V119H0z"/></clipPath><g clip-path="url(#helloArm)">${line('M172 140Q194 116 192 78', 30, O)}${line('M172 140Q194 116 192 78', 21.6, '#3a3432')}</g>
       <ellipse cx="192" cy="75" rx="6.500" ry="5.500" fill="#e2bd8c"/><circle cx="184" cy="66" r="2.600" fill="#e2bd8c"/><circle cx="192" cy="63.500" r="2.600" fill="#e2bd8c"/><circle cx="200" cy="66" r="2.600" fill="#e2bd8c"/>
-      ${line('M212 58q7 7 5 17M220 50q10 10 7 27', 3, '#b9b2a8')}${flowerCat('hello')}
+      ${line('M212 58q7 7 5 17M220 50q10 10 7 27', 3, '#b9b2a8')}${catFace('hello')}
       <rect x="44" y="104" width="36" height="25" rx="12.500" fill="#3a3432" stroke="${O}" stroke-width="4.400"/>${line('M57 120v6M67 120v6', 2.6, '#8b8480')}`);
   // 앱 아이콘에 쓰는 얼굴
-  const logo = () => svg(200, 140, `${shape('M50 110V116Q100 136 150 116V110z', '#3a3432')}${line('M50 116Q100 136 150 116', 4.4, O)}${flowerCat('hello')}`);
+  const logo = () => svg(200, 140, `${shape('M50 110V116Q100 136 150 116V110z', '#3a3432')}${line('M50 116Q100 136 150 116', 4.4, O)}${catFace('hello')}`);
   // 털실 공만 천천히 돌아갑니다(.spin)
   const yarnCat = () => svg(250, 200, `${line('M44 172Q8 176 14 144Q18 130 28 138', 17, O)}${line('M44 172Q8 176 14 144Q18 130 28 138', 9, '#3a3432')}
       <path d="M36 184Q26 104 92 100Q164 100 160 184z" fill="#3a3432" stroke="${O}" stroke-width="4.400" stroke-linejoin="round"/>
-      <g transform="translate(6 2)">${flowerCat('look')}</g>
+      <g transform="translate(6 2)">${catFace('look')}</g>
       <rect x="66" y="166" width="32" height="22" rx="11" fill="#3a3432" stroke="${O}" stroke-width="4"/><rect x="106" y="166" width="32" height="22" rx="11" fill="#3a3432" stroke="${O}" stroke-width="4"/>
       ${line('M78 180v5M86 180v5M118 180v5M126 180v5', 2.4, '#8b8480')}${line('M150 189Q170 196 204 188', 3.4, '#4f8fbf')}
       <g transform="translate(208 162)"><g class="spin"><circle r="26" fill="#8ccaf0" stroke="${O}" stroke-width="4"/>${line('M-20-9Q0-24 19-11M-23 2Q0-14 23 1M-9 21Q-22 4-12-18M3 23Q-10 4 0-22M15 17Q4 2 13-17', 2.8, '#4f8fbf')}</g></g>`);
